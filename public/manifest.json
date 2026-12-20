@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "LKNZMZD TextLens",
+  "short_name": "TextLens",
+  "version": "1.1.0",
+  "minimum_chrome_version": "116",
+  "description": "Translate, simplify, explain, correct and summarize selected text in Chrome's side panel. Process text on your device.",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Open TextLens for this page",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "permissions": ["activeTab", "scripting", "sidePanel", "contextMenus", "storage"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "MacCtrl+Shift+L"
+      }
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; frame-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+  }
+}

@@ -4,4 +4,5 @@ preview/
 test-results/
 playwright-report/
 *.zip
+!downloads/TextLens-Chrome.zip
 .DS_Store
