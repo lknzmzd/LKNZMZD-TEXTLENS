@@ -6,3 +6,6 @@ playwright-report/
 *.zip
 !downloads/TextLens-Chrome.zip
 .DS_Store
+site-dist/
+!downloads/TextLens-Cloudflare.zip
+!downloads/TextLens-Store-Kit.zip

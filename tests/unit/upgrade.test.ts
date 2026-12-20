@@ -40,7 +40,7 @@ it('uses a bounded comparison for large rewrites', () => {
   expect(value.spans.length).toBeLessThan(5)
 })
 it('can find multilingual phrases even without diacritics', () => {
-  expect(phrases.length).toBe(84)
+  expect(phrases.length).toBe(100)
   expect(findPhrases('el yuku', 'de')[0]).toMatchObject({ source: 'az', translation: 'Handgepäck' })
   expect(findPhrases('ÜBERSETZUNG', 'de')[0]).toMatchObject({
     source: 'de',

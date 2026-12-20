@@ -182,3 +182,33 @@ test('multilingual search and swap restore the correct language direction', asyn
   await expect(page.getByLabel('Source language')).toHaveValue('az')
   await expect(result(page)).toHaveText('Handgepäck')
 })
+test('a failed optional model keeps the offline result and selected text', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'LanguageModel', {
+      value: { availability: async () => 'unavailable' },
+      configurable: true,
+    }),
+  )
+  await page.reload()
+  const original = await selection(page).inputValue()
+  await page.getByText('Try with Chrome AI').click()
+  await page.getByLabel('Text language').selectOption('az')
+  await page.getByText('Continue').click()
+  await expect(page.getByRole('alert')).toContainText('unavailable for Azerbaijani')
+  await expect(result(page)).toContainText('help form clouds')
+  await expect(selection(page)).toHaveValue(original)
+})
+test('multilingual summary selection survives undo and resets on demo reload', async ({ page }) => {
+  await page.getByText('Summarize', { exact: true }).click()
+  await page.getByLabel('Passage language').selectOption('de')
+  await selection(page).fill(
+    'Die Schule pflanzt Bäume. Bäume spenden Schatten. Heute ist Mittwoch.',
+  )
+  await page.getByText('Use as input').click()
+  await page.getByLabel('Passage language').selectOption('fr')
+  await page.getByText('Restore original text').click()
+  await expect(page.getByLabel('Passage language')).toHaveValue('de')
+  await page.reload()
+  await page.getByText('Summarize', { exact: true }).click()
+  await expect(page.getByLabel('Passage language')).toHaveValue('en')
+})

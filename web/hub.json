@@ -1,0 +1,8 @@
+{
+  "name": "TextLens",
+  "description": "Work with selected text in Chrome’s side panel.",
+  "url": "https://textlens.lknzmzd.com/",
+  "demo": "https://textlens.lknzmzd.com/demo/",
+  "icon": "https://textlens.lknzmzd.com/icon.svg",
+  "category": "Chrome extensions"
+}

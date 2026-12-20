@@ -120,6 +120,22 @@ Forest|Wald|Meşə|Orman|Bosque|Forêt|Лес|Las
 Trees|Bäume|Ağaclar|Ağaçlar|Árboles|Arbres|Деревья|Drzewa
 Rain|Regen|Yağış|Yağmur|Lluvia|Pluie|Дождь|Deszcz
 Clouds|Wolken|Buludlar|Bulutlar|Nubes|Nuages|Облака|Chmury
+Where can I buy a ticket?|Wo kann ich eine Fahrkarte kaufen?|Bileti haradan ala bilərəm?|Nereden bilet alabilirim?|¿Dónde puedo comprar un billete?|Où puis-je acheter un billet ?|Где можно купить билет?|Gdzie mogę kupić bilet?
+Which platform?|Welches Gleis?|Hansı platforma?|Hangi peron?|¿Qué andén?|Quel quai ?|Какая платформа?|Który peron?
+Is the train delayed?|Hat der Zug Verspätung?|Qatar gecikir?|Tren gecikti mi?|¿El tren lleva retraso?|Le train a-t-il du retard ?|Поезд опаздывает?|Czy pociąg jest opóźniony?
+I have a reservation.|Ich habe eine Reservierung.|Rezervasiyam var.|Rezervasyonum var.|Tengo una reserva.|J’ai une réservation.|У меня есть бронь.|Mam rezerwację.
+Where is the entrance?|Wo ist der Eingang?|Giriş haradadır?|Giriş nerede?|¿Dónde está la entrada?|Où est l’entrée ?|Где вход?|Gdzie jest wejście?
+Is there a direct train?|Gibt es einen direkten Zug?|Birbaşa qatar var?|Direkt tren var mı?|¿Hay un tren directo?|Y a-t-il un train direct ?|Есть прямой поезд?|Czy jest bezpośredni pociąg?
+Can we reschedule?|Können wir den Termin verschieben?|Görüşün vaxtını dəyişə bilərik?|Görüşmenin saatini değiştirebilir miyiz?|¿Podemos cambiar la fecha de la cita?|Pouvons-nous reporter le rendez-vous ?|Можем перенести встречу?|Czy możemy przełożyć spotkanie?
+I will be late.|Ich werde mich verspäten.|Gecikəcəyəm.|Geç kalacağım.|Llegaré tarde.|Je serai en retard.|Я опоздаю.|Spóźnię się.
+What time does the meeting start?|Um wie viel Uhr beginnt die Besprechung?|İclas saat neçədə başlayır?|Toplantı saat kaçta başlıyor?|¿A qué hora empieza la reunión?|À quelle heure commence la réunion ?|Во сколько начинается совещание?|O której zaczyna się spotkanie?
+Please write it down.|Bitte schreiben Sie es auf.|Zəhmət olmasa, bunu yazın.|Lütfen bunu yazın.|Por favor, escríbalo.|Veuillez le noter.|Пожалуйста, запишите это.|Proszę to zapisać.
+Please send me the address.|Bitte schicken Sie mir die Adresse.|Zəhmət olmasa, ünvanı mənə göndərin.|Lütfen adresi bana gönderin.|Por favor, envíeme la dirección.|Veuillez m’envoyer l’adresse.|Пришлите мне адрес, пожалуйста.|Proszę przesłać mi adres.
+Thank you for your help.|Vielen Dank für Ihre Hilfe.|Köməyinizə görə təşəkkür edirəm.|Yardımınız için teşekkür ederim.|Gracias por su ayuda.|Merci pour votre aide.|Спасибо за помощь.|Dziękuję za pomoc.
+Opening hours|Öffnungszeiten|İş saatları|Çalışma saatleri|Horario de apertura|Horaires d’ouverture|Часы работы|Godziny otwarcia
+Return policy|Rückgabebedingungen|Qaytarma şərtləri|İade koşulları|Política de devoluciones|Conditions de retour|Условия возврата|Zasady zwrotu
+Order confirmation|Bestellbestätigung|Sifarişin təsdiqi|Sipariş onayı|Confirmación del pedido|Confirmation de commande|Подтверждение заказа|Potwierdzenie zamówienia
+Shipping costs|Versandkosten|Çatdırılma xərcləri|Kargo ücreti|Gastos de envío|Frais de livraison|Стоимость доставки|Koszty wysyłki
 Through a process known as transpiration, trees release water vapor into the atmosphere.|Durch einen Prozess namens Transpiration geben Bäume Wasserdampf an die Atmosphäre ab.|Transpirasiya adlanan proses zamanı ağaclar atmosferə su buxarı buraxır.|Ağaçlar, terleme adı verilen bir süreçle atmosfere su buharı salar.|Mediante un proceso llamado transpiración, los árboles liberan vapor de agua a la atmósfera.|Par un processus appelé transpiration, les arbres libèrent de la vapeur d’eau dans l’atmosphère.|В ходе процесса, известного как транспирация, деревья выделяют водяной пар в атмосферу.|W procesie zwanym transpiracją drzewa uwalniają parę wodną do atmosfery.
 This additional moisture can contribute to the formation of clouds and increase the likelihood of rainfall.|Diese zusätzliche Feuchtigkeit kann zur Wolkenbildung beitragen und die Wahrscheinlichkeit von Regen erhöhen.|Bu əlavə rütubət buludların əmələ gəlməsinə kömək edə və yağış ehtimalını artıra bilər.|Bu ek nem, bulut oluşumuna katkıda bulunabilir ve yağmur olasılığını artırabilir.|Esta humedad adicional puede contribuir a la formación de nubes y aumentar la probabilidad de lluvia.|Cette humidité supplémentaire peut contribuer à la formation de nuages et augmenter la probabilité de pluie.|Эта дополнительная влага может способствовать образованию облаков и повышать вероятность дождя.|Ta dodatkowa wilgoć może sprzyjać powstawaniu chmur i zwiększać prawdopodobieństwo deszczu.`
   .split('\n')
@@ -144,20 +160,24 @@ const indexes = phraseLanguages.map((_, i) => {
 export function phraseLookup(text: string, from: string, to: string) {
   const target = phraseLanguages.indexOf(to)
   if (target < 0 || text.length > 3000) return null
-  const parts = text.trim().split(/(?<=[.!?])\s+|\n+/u)
+  // Preserve hard breaks, including blank lines, without translating fragments.
+  const parts = text.trim().split(/(?<=\S)(\s*\n\s*|(?<=[.!?。！？])\s+)/u)
   for (const [i, index] of indexes.entries()) {
     const source = phraseLanguages[i]
     if (from !== 'auto' && from !== source) continue
-    const rows = parts.map((part) => index.get(key(part)))
-    if (rows.some((row) => !row)) continue
-    const translation = rows
-      .map((row, j) => {
-        const value = row![target]
-        const punctuation = parts[j].match(/[?!.]+$/u)?.[0]
-        return punctuation && !/[.!?]$/.test(value) ? value + punctuation : value
-      })
-      .join(' ')
-    return { source, translation }
+    const translated: string[] = []
+    for (const [n, part] of parts.entries()) {
+      if (n % 2) {
+        translated.push(part.includes('\n') ? part : ' ')
+        continue
+      }
+      const row = index.get(key(part))
+      if (!row) break
+      const value = row[target]
+      const punctuation = part.match(/[?!.]+$/u)?.[0]
+      translated.push(punctuation && !/[.!?]$/.test(value) ? value + punctuation : value)
+    }
+    if (translated.length === parts.length) return { source, translation: translated.join('') }
   }
   return null
 }

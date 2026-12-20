@@ -1,37 +1,35 @@
+import { profile } from './summary'
 import { languages, phraseLookup } from './phrases'
 export const tools = ['translate', 'simplify', 'explain', 'correct', 'summarize'] as const
 export type Tool = (typeof tools)[number]
 export type Output = { text: string; via: string; note?: string; source?: string }
 export const sample =
   'Through a process known as transpiration, trees release water vapor into the atmosphere. This additional moisture can contribute to the formation of clouds and increase the likelihood of rainfall.'
-const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' })
-const wordSplitter = new Intl.Segmenter('en', { granularity: 'word' })
-export const words = (text: string) =>
-  Array.from(wordSplitter.segment(text))
+export const words = (text: string, lang = 'en') =>
+  Array.from(profile(lang).words.segment(text))
     .filter((w) => w.isWordLike)
     .map((w) => w.segment)
-function sentences(text: string) {
+function sentences(text: string, lang: string) {
+  const segmenter = profile(lang).sentences
   return text
     .split(/\n+/)
     .flatMap((line) => Array.from(segmenter.segment(line), (p) => p.segment.trim()))
     .filter(Boolean)
 }
-const stop = new Set(
-  'a an the this that what is are was were do did does of at with in on for or and to be but so by as from their your by into it its also can could has have had will they if when not after than more how very through about other than which his her any who there some why would these those often such all first one out over each much you only may our where while about between'.split(
-    ' ',
-  ),
-)
-function tokens(text: string) {
-  return words(text.toLowerCase()).filter((w) => !stop.has(w) && !/^[0-9]+$/.test(w))
+export function tokens(text: string, lang = 'en') {
+  const { stop, locale } = profile(lang)
+  return words(text.normalize('NFC').toLocaleLowerCase(locale), locale).filter(
+    (w) => !stop.has(w) && !/^[0-9]+$/.test(w),
+  )
 }
 function frequencies(keys: string[]) {
   const freq = new Map<string, number>()
   for (const k of keys) freq.set(k, (freq.get(k) ?? 0) + 1)
   return freq
 }
-function ranked(text: string) {
-  const units = [...new Set(sentences(text))]
-  const terms = units.map((s) => [...new Set(tokens(s))])
+function ranked(text: string, lang = 'en') {
+  const units = [...new Set(sentences(text, lang))]
+  const terms = units.map((s) => [...new Set(tokens(s, lang))])
   const counts = frequencies(terms.flat())
   return units
     .map((s, i) => {
@@ -40,7 +38,7 @@ function ranked(text: string) {
         Math.sqrt(4 + terms[i].length)
       return { s, i, score: score * (i === 0 ? 1.32 : 1) }
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => (Math.abs(b.score - a.score) < 1e-10 ? a.i - b.i : b.score - a.score))
 }
 const upperFirst = (word: string) => word.slice(0, 1).toUpperCase() + word.slice(1)
 function change(text: string, pattern: RegExp, replacement: string) {
@@ -469,7 +467,7 @@ export function local(tool: Tool, raw: string, from = 'auto', to = 'de', brief =
   }
   if (tool === 'explain') return explain(text)
   if (tool === 'summarize') {
-    const ranking = ranked(text)
+    const ranking = ranked(text, from)
     const count = brief ? 1 : Math.min(5, Math.ceil(ranking.length * 0.4))
     const result = ranking
       .slice(0, count)

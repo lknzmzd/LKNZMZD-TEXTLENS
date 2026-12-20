@@ -636,3 +636,6 @@ body {
 .lens .result-body del {
   padding-inline: 0.07em;
 }
+.lens .secondary a {
+  color: var(--accent);
+}

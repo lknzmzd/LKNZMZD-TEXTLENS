@@ -2,7 +2,7 @@
   "name": "lknzmzd-textlens",
   "description": "Work with selected text in Chrome's side panel, on your own device.",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --open /demo.html",
@@ -10,9 +10,12 @@
     "build": "npm run typecheck && node scripts/build.mjs",
     "test": "vitest run tests/unit",
     "test:browser": "playwright test",
-    "check": "npm run test && npm run build && npm run test:browser",
+    "check": "npm test && npm run build:site && npm run test:browser",
     "format": "prettier --write src tests scripts *.ts *.html public/manifest.json",
-    "package": "npm run build && node scripts/package.mjs"
+    "package": "npm run build && node scripts/package.mjs",
+    "build:site": "npm run package && node scripts/site.mjs",
+    "store:assets": "node scripts/store.mjs",
+    "release": "npm run check && node scripts/release.mjs"
   },
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"

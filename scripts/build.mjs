@@ -6,7 +6,14 @@ import sharp from 'sharp'
 await mkdir('public/icons', { recursive: true })
 for (const size of [16, 32, 48, 128]) {
   await sharp('src/mark.svg', { density: 300 })
-    .resize(size)
+    .resize(size === 128 ? 96 : size)
+    .extend({
+      top: size === 128 ? 16 : 0,
+      bottom: size === 128 ? 16 : 0,
+      left: size === 128 ? 16 : 0,
+      right: size === 128 ? 16 : 0,
+      background: '#00000000',
+    })
     .png()
     .toFile('public/icons/' + size + '.png')
 }

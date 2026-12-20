@@ -9,6 +9,7 @@ import { Landscape } from './Landscape'
 import './panel.css'
 import './demo.css'
 
+declare const __HOSTED__: boolean
 function Demo() {
   const [initial, setInitial] = useState(true)
   const [size, large] = useState(false)
@@ -55,6 +56,11 @@ function Demo() {
     <div className="workbench">
       <main className="reader">
         <header className="mast">
+          {typeof __HOSTED__ !== 'undefined' && __HOSTED__ && (
+            <a href="/" className="return">
+              TextLens
+            </a>
+          )}
           <div>
             <Trees size={26} strokeWidth={2.2} />
             Canopy

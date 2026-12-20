@@ -194,3 +194,20 @@
     font-size: 24px;
   }
 }
+.mast .return {
+  color: #066a59;
+  font:
+    650 16px Inter,
+    sans-serif;
+  text-underline-offset: 4px;
+  padding-right: 15px;
+  border-right: 1px solid #ccc;
+}
+@media (max-width: 520px) {
+  .mast:has(.return) div {
+    display: none;
+  }
+  .mast .return {
+    margin-right: auto;
+  }
+}

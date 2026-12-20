@@ -63,7 +63,14 @@ const messages = {
   manual: 'To read a new page, click the toolbar icon there. On restricted pages, paste text here.',
   sample: 'Select text in the sample or paste your own.',
 }
-type Snapshot = { input: string; tool: Tool; from: string; to: string; brief: boolean }
+type Snapshot = {
+  input: string
+  tool: Tool
+  from: string
+  to: string
+  brief: boolean
+  summaryLang: string
+}
 type Pane = 'main' | 'preferences' | 'help' | 'phrases'
 function Language({
   value,
@@ -116,6 +123,8 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
   const [from, setFrom] = useState('auto')
   const [prefs, setPrefs] = useState<Preference>(preferences)
   const [brief, setBrief] = useState(true)
+  const [summaryLang, setSummaryLang] = useState('en')
+  const [modelLang, setModelLang] = useState('en')
   const [answer, setAnswer] = useState<Output>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -135,8 +144,11 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
   const oversize = input.length > LIMIT
   const count = useMemo(() => (oversize ? 0 : words(text).length), [text, oversize])
   const base = useMemo(
-    () => (oversize ? ({ text: '', via: '' } as Output) : local(tool, text, from, to, brief)),
-    [tool, text, from, to, brief, oversize],
+    () =>
+      oversize
+        ? ({ text: '', via: '' } as Output)
+        : local(tool, text, tool === 'summarize' ? summaryLang : from, to, brief),
+    [tool, text, from, to, brief, oversize, summaryLang],
   )
   const output = answer ?? base
   function reset() {
@@ -162,7 +174,7 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
     // Retain the original plus the most recent nine steps in memory.
     setHistory((old) => [
       ...(old.length < 10 ? old : [old[0], ...old.slice(-8)]),
-      { input, tool, from, to, brief },
+      { input, tool, from, to, brief, summaryLang },
     ])
     setInput(output.text)
     if (tool === 'translate') {
@@ -178,6 +190,7 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
     setInput(step.input)
     choose(step.tool)
     setBrief(step.brief)
+    setSummaryLang(step.summaryLang)
     setFrom(step.from)
     if (to !== step.to) update({ target: step.to })
     setHistory(history.slice(0, index))
@@ -225,6 +238,7 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
         from,
         to,
         brief,
+        modelLang,
         signal,
         progress: (v) => {
           if (!signal.aborted) setProgress(v)
@@ -235,7 +249,10 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
         setAnswer(result)
       }
     } catch (e) {
-      if (!signal.aborted) setError(e instanceof Error ? e.message : 'Try a different selection.')
+      if (!signal.aborted) {
+        const message = e instanceof Error ? e.message : 'Try a different selection.'
+        setError(message + (base.text ? ' The offline result is still shown.' : ''))
+      }
     } finally {
       if (!signal.aborted) {
         setProgress('')
@@ -452,20 +469,42 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
             </div>
           )}
           {tool === 'summarize' && (
-            <div className="seg" role="group" aria-label="Summary length">
-              {['One sentence', 'Key sentences'].map((name, i) => (
-                <button
-                  key={name}
-                  aria-pressed={brief === (i === 0)}
-                  onClick={() => {
-                    reset()
-                    setBrief(i === 0)
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="translate">
+                <label htmlFor="summaryLang">Passage language</label>
+                <label className="lang">
+                  <select
+                    id="summaryLang"
+                    value={summaryLang}
+                    onChange={(e) => {
+                      reset()
+                      setSummaryLang(e.target.value)
+                    }}
+                  >
+                    {phraseLanguages.map((code) => (
+                      <option key={code} value={code}>
+                        {languages[code]}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} />
+                </label>
+              </div>
+              <div className="seg" role="group" aria-label="Summary length">
+                {['One sentence', 'Key sentences'].map((name, i) => (
+                  <button
+                    key={name}
+                    aria-pressed={brief === (i === 0)}
+                    onClick={() => {
+                      reset()
+                      setBrief(i === 0)
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
           {showResult ? (
             <div className="response">
@@ -571,9 +610,26 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
                     <div className="ask">
                       <strong>Use Chrome AI for this selection?</strong>
                       <p>
-                        Chrome may download a large model. Processing stays on this device. English
-                        text works best.
+                        Chrome may download a large model. The offline result stays available if
+                        Chrome cannot run this language.
                       </p>
+                      <div className="translate">
+                        <label htmlFor="modelLang">Text language</label>
+                        <label className="lang">
+                          <select
+                            id="modelLang"
+                            value={modelLang}
+                            onChange={(e) => setModelLang(e.target.value)}
+                          >
+                            {phraseLanguages.map((code) => (
+                              <option key={code} value={code}>
+                                {languages[code]}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown size={15} />
+                        </label>
+                      </div>
                       <div className="row">
                         <button className="link" onClick={() => setConfirmModel(false)}>
                           Cancel
@@ -584,7 +640,13 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
                       </div>
                     </div>
                   ) : models.LanguageModel ? (
-                    <button className="ai" onClick={() => setConfirmModel(true)}>
+                    <button
+                      className="ai"
+                      onClick={() => {
+                        if (tool === 'summarize') setModelLang(summaryLang)
+                        setConfirmModel(true)
+                      }}
+                    >
                       <Sparkles size={16} />
                       Try with Chrome AI
                       <ChevronRight className="push" size={16} />
@@ -665,17 +727,29 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
           <p>
             <b>Simplify</b> replaces common English phrases. <b>Explain</b> looks for glossary terms
             and sentence patterns. <b>Correct</b> checks common English errors. <b>Summarize</b>{' '}
-            selects key sentences.
+            selects key sentences using the passage language you choose.
           </p>
           <p>
-            Choose “Try with Chrome AI” for a more flexible English response on supported devices.
-            Always check the result.
+            Choose “Try with Chrome AI” for a more flexible response in your chosen language, if
+            supported by Chrome. Always check the result.
           </p>
           <h3>Review and save</h3>
           <p>
             In Simplify or Correct, choose <b>Show changes</b> to see additions and deletions. Copy
             and the download button always use clean text. Use a result as input for another pass,
             then undo steps or restore your original selection.
+          </p>
+          <h3>Support</h3>
+          <p>
+            Visit{' '}
+            <a
+              href="https://github.com/lknzmzd/LKNZMZD-TEXTLENS/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              TextLens issues
+            </a>{' '}
+            for help. Use invented text in public reports.
           </p>
           <h3>Private by design</h3>
           <p>
@@ -732,7 +806,7 @@ export function Panel({ bridge, preferences, save, demo = false }: Props) {
                   : 'Connecting'}
           </button>
         )}
-        {pane !== 'main' && <span className="push">v1.1.0</span>}
+        {pane !== 'main' && <span className="push">v1.2.0</span>}
       </footer>
     </section>
   )
