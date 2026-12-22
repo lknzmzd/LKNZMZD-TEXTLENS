@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { local, tools, type Tool } from '../src/core/local'
 import { languages, phraseLanguages } from '../src/core/phrases'
+import { analyzeText, cleanText, extractText } from '../src/core/intelligence'
 import { LIMIT } from '../src/shared'
 
 const examples = {
@@ -42,6 +43,8 @@ function Playground() {
   const revision = useRef(0)
   const input = custom ?? examples[tool]
   const output = local(tool, input, tool === 'summarize' ? language : 'auto', target)
+  const stats = analyzeText(input, language)
+  const extracted = extractText(input)
   function reset() {
     revision.current++
     setFeedback('')
@@ -139,6 +142,16 @@ function Playground() {
           {output.text && output.note && <small>{output.note}</small>}
         </div>
       </div>
+      <section aria-label="Text analysis">
+        <h3>Text analysis</h3>
+        <p>{stats.words} words · {stats.characters} characters · {stats.sentences} sentences</p>
+        <p>Estimated reading: {stats.readingSeconds}s · Speaking: {stats.speakingSeconds}s</p>
+        <button type="button" disabled={input === cleanText(input)} onClick={() => { reset(); change(cleanText(input)) }}>Clean whitespace</button>
+        <details>
+          <summary>Extracted emails ({extracted.emails.length}) and URLs ({extracted.urls.length})</summary>
+          <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{[...extracted.emails, ...extracted.urls].join('\n') || 'No matches'}</p>
+        </details>
+      </section>
       <div className="base">
         <span>
           <ShieldCheck size={17} />
