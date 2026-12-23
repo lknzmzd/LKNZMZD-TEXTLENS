@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { local, tools, type Tool } from '../src/core/local'
 import { languages, phraseLanguages } from '../src/core/phrases'
-import { analyzeText, cleanText, extractText } from '../src/core/intelligence'
+import { analyzeText, cleanText, extractText, readingEase, exportResult } from '../src/core/intelligence'
 import { LIMIT } from '../src/shared'
 
 const examples = {
@@ -40,11 +40,21 @@ function Playground() {
   const [target, setTarget] = useState('de')
   const [language, setLanguage] = useState('en')
   const [feedback, setFeedback] = useState('')
+  const [beforeClean, setBeforeClean] = useState<string>()
+  const [english, setEnglish] = useState(false)
   const revision = useRef(0)
   const input = custom ?? examples[tool]
   const output = local(tool, input, tool === 'summarize' ? language : 'auto', target)
   const stats = analyzeText(input, language)
   const extracted = extractText(input)
+  function download(format: 'txt' | 'md') {
+    const url = URL.createObjectURL(new Blob([exportResult(output.text, format)], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'textlens-result.' + format
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   function reset() {
     revision.current++
     setFeedback('')
@@ -72,6 +82,7 @@ function Playground() {
               aria-pressed={t === tool}
               onClick={() => {
                 reset()
+                setBeforeClean(undefined)
                 choose(t)
               }}
             >
@@ -97,6 +108,7 @@ function Playground() {
             placeholder="Type or paste a passage"
             onChange={(event) => {
               reset()
+              setBeforeClean(undefined)
               change(event.target.value)
             }}
           />
@@ -146,7 +158,14 @@ function Playground() {
         <h3>Text analysis</h3>
         <p>{stats.words} words · {stats.characters} characters · {stats.sentences} sentences</p>
         <p>Estimated reading: {stats.readingSeconds}s · Speaking: {stats.speakingSeconds}s</p>
-        <button type="button" disabled={input === cleanText(input)} onClick={() => { reset(); change(cleanText(input)) }}>Clean whitespace</button>
+        <button type="button" disabled={input === cleanText(input)} onClick={() => { reset(); setBeforeClean(input); change(cleanText(input)) }}>Clean whitespace</button>
+        <button type="button" disabled={beforeClean === undefined} onClick={() => { reset(); change(beforeClean); setBeforeClean(undefined) }}>Undo cleaning</button>
+        <p><label><input type="checkbox" checked={english} onChange={e => setEnglish(e.target.checked)} /> Analyze English readability</label></p>
+        {english && <p>Approximate Flesch reading ease: {readingEase(input) ?? 'Requires at least 20 English words'} (higher is easier)</p>}
+        <p>
+          <button type="button" disabled={!output.text} onClick={() => download('txt')}>Download TXT</button>
+          <button type="button" disabled={!output.text} onClick={() => download('md')}>Download Markdown</button>
+        </p>
         <details>
           <summary>Extracted emails ({extracted.emails.length}) and URLs ({extracted.urls.length})</summary>
           <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{[...extracted.emails, ...extracted.urls].join('\n') || 'No matches'}</p>
@@ -161,6 +180,8 @@ function Playground() {
         <button
           onClick={() => {
             reset()
+            setBeforeClean(undefined)
+            setEnglish(false)
             change(undefined)
             setTarget('de')
             setLanguage('en')

@@ -12,3 +12,22 @@ export function extractText(text: string) {
     urls: [...new Set((text.match(/https?:\/\/[^\s<>"']+/gi) ?? []).map(url => url.replace(/[.,;!?]+$/, '')))],
   }
 }
+
+/** Approximate English Flesch reading ease; not a multilingual score. */
+export function readingEase(text: string): number | null {
+  const words = text.match(/[a-z]+(?:'[a-z]+)?/gi) ?? []
+  if (words.length < 20) return null
+  const sentences = analyzeText(text).sentences
+  if (!sentences) return null
+  const syllables = words.reduce((total, word) => {
+    const w = word.toLowerCase().replace(/'s$/, '')
+    const stem = w.length > 3 ? w.replace(/(?:[^laeiouy]e|ed)$/, '') : w
+    return total + Math.max(1, (stem.match(/[aeiouy]+/g) ?? []).length)
+  }, 0)
+  return Math.round((206.835 - 1.015 * words.length / sentences - 84.6 * syllables / words.length) * 10) / 10
+}
+export function exportResult(text: string, format: 'txt' | 'md') {
+  if (format === 'txt') return text
+  // Escape Markdown syntax so generated content remains literal.
+  return text.replace(/[\\`*_{}\[\]<>#!|~+\-.]/g, '\\$&')
+}
